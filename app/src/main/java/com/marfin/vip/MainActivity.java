@@ -2,48 +2,58 @@ package com.marfin.vip;
 
 import android.app.Activity;
 import android.os.Bundle;
+import android.content.Intent;
+import android.net.Uri;
+import android.provider.Settings;
 import android.graphics.Color;
-import android.graphics.Canvas;
-import android.graphics.Paint;
-import android.view.View;
-import android.widget.FrameLayout;
+import android.view.Gravity;
+import android.widget.Button;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 public class MainActivity extends Activity {
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        FrameLayout layout = new FrameLayout(this);
+
+        LinearLayout layout = new LinearLayout(this);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        layout.setGravity(Gravity.CENTER);
+        layout.setPadding(25, 25, 25, 25);
         layout.setBackgroundColor(Color.rgb(9, 7, 7));
+
         TextView title = new TextView(this);
-        title.setText("MARFIN VIP ESP");
+        title.setText("MARFIN VIP");
         title.setTextColor(Color.RED);
-        title.setTextSize(25);
-        title.setPadding(25, 35, 10, 10);
+        title.setTextSize(30);
+        title.setGravity(Gravity.CENTER);
+
+        TextView subtitle = new TextView(this);
+        subtitle.setText("ESP VISUAL OVERLAY");
+        subtitle.setTextColor(Color.WHITE);
+        subtitle.setTextSize(14);
+        subtitle.setGravity(Gravity.CENTER);
+
+        Button start = new Button(this);
+        start.setText("OPEN FLOATING MENU");
+
+        start.setOnClickListener(v -> {
+            if (!Settings.canDrawOverlays(this)) {
+                Intent permission = new Intent(
+                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                    Uri.parse("package:" + getPackageName())
+                );
+                startActivity(permission);
+            } else {
+                startService(new Intent(this, OverlayService.class));
+            }
+        });
+
         layout.addView(title);
-        layout.addView(new ESPView());
+        layout.addView(subtitle);
+        layout.addView(start);
+
         setContentView(layout);
-    }
-    class ESPView extends View {
-        Paint paint = new Paint(3);
-        ESPView() { super(MainActivity.this); }
-        @Override
-        protected void onDraw(Canvas canvas) {
-            super.onDraw(canvas);
-            float cx = getWidth() / 2f;
-            float cy = getHeight() / 2f;
-            paint.setColor(Color.RED);
-            paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(3);
-            canvas.drawCircle(cx, cy, 130, paint);
-            canvas.drawRect(cx - 40, cy - 100, cx + 40, cy + 100, paint);
-            canvas.drawLine(cx, getHeight(), cx, cy + 100, paint);
-            canvas.drawLine(cx, cy - 100, cx, cy + 80, paint);
-            canvas.drawLine(cx, cy - 40, cx - 35, cy + 10, paint);
-            canvas.drawLine(cx, cy - 40, cx + 35, cy + 10, paint);
-            paint.setStyle(Paint.Style.FILL);
-            paint.setTextSize(24);
-            canvas.drawText("ENEMY: 1", 30, 180, paint);
-        }
     }
 }

@@ -1,3 +1,4 @@
+
 package com.marfin.vip;
 
 import android.app.Service;
@@ -10,7 +11,6 @@ import android.graphics.Typeface;
 import android.os.Build;
 import android.os.IBinder;
 import android.view.Gravity;
-import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.Button;
@@ -22,7 +22,7 @@ public class OverlayService extends Service {
     private WindowManager wm;
     private TargetView drawing;
     private LinearLayout panel;
-    private TextView menuButton;
+    private TextView menu;
 
     private boolean boxOn = true;
     private boolean lineOn = true;
@@ -30,7 +30,7 @@ public class OverlayService extends Service {
     private boolean fovOn = true;
     private boolean panelOpen = true;
 
-    private int windowType;
+    private int type;
 
     @Override
     public void onCreate() {
@@ -38,97 +38,123 @@ public class OverlayService extends Service {
 
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
 
-        windowType = Build.VERSION.SDK_INT >= 26
+        type = Build.VERSION.SDK_INT >= 26
                 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
                 : WindowManager.LayoutParams.TYPE_PHONE;
 
-        createDrawing();
-        createPanel();
-    }
+        drawing = new TargetView();
 
-    private WindowManager.LayoutParams params(
-            int width, int height, int flags) {
-
-        WindowManager.LayoutParams p =
+        WindowManager.LayoutParams drawParams =
                 new WindowManager.LayoutParams(
-                        width,
-                        height,
-                        windowType,
-                        flags,
+                        -1, -1, type,
+                        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                                | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                                | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
                         PixelFormat.TRANSLUCENT
                 );
 
-        p.gravity = Gravity.TOP | Gravity.START;
-        return p;
-    }
+        drawParams.gravity = Gravity.TOP | Gravity.START;
+        wm.addView(drawing, drawParams);
 
-    private void createDrawing() {
-        drawing = new TargetView();
-
-        WindowManager.LayoutParams p = params(
-                WindowManager.LayoutParams.MATCH_PARENT,
-                WindowManager.LayoutParams.MATCH_PARENT,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-                        | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
-                        | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
-        );
-
-        wm.addView(drawing, p);
+        createPanel();
     }
 
     private void createPanel() {
-        panel = new LinearLayout(this);
-        panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setPadding(18, 16, 18, 16);
-        panel.setBackgroundColor(Color.rgb(18, 8, 8));
+
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(16, 14, 16, 14);
+        root.setBackgroundColor(Color.rgb(15, 7, 7));
 
         TextView title = new TextView(this);
         title.setText("MARFIN VIP");
         title.setTextColor(Color.RED);
-        title.setTextSize(22);
+        title.setTextSize(23);
         title.setTypeface(null, Typeface.BOLD);
         title.setGravity(Gravity.CENTER);
-        panel.addView(title);
+        root.addView(title);
 
-        TextView subtitle = new TextView(this);
-        subtitle.setText("TRAINING OVERLAY");
-        subtitle.setTextColor(Color.WHITE);
-        subtitle.setGravity(Gravity.CENTER);
-        subtitle.setTextSize(11);
-        panel.addView(subtitle);
+        TextView sub = new TextView(this);
+        sub.setText("ESP TRAINING CONTROL");
+        sub.setTextColor(Color.WHITE);
+        sub.setGravity(Gravity.CENTER);
+        root.addView(sub);
 
-        addToggle("BOX", 0);
-        addToggle("LINE", 1);
-        addToggle("SKELETON", 2);
-        addToggle("FOV CIRCLE", 3);
+        addToggle(root, "ESP BOX", 0);
+        addToggle(root, "LINE ESP", 1);
+        addToggle(root, "SKELETON", 2);
+        addToggle(root, "FOV CIRCLE", 3);
+
+        Button hide = new Button(this);
+        hide.setText("HIDE MENU");
+        hide.setOnClickListener(v -> {
+            panelOpen = false;
+            panel.setVisibility(View.GONE);
+            menu.setVisibility(View.VISIBLE);
+        });
+        root.addView(hide);
 
         Button close = new Button(this);
         close.setText("CLOSE OVERLAY");
         close.setTextColor(Color.WHITE);
-        close.setBackgroundColor(Color.rgb(170, 0, 0));
+        close.setBackgroundColor(Color.RED);
         close.setOnClickListener(v -> stopSelf());
-        panel.addView(close);
+        root.addView(close);
 
-        WindowManager.LayoutParams p = params(
-                260,
-                WindowManager.LayoutParams.WRAP_CONTENT,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-                        | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
-        );
+        panel = root;
 
-        p.x = 25;
-        p.y = 120;
+        WindowManager.LayoutParams pp =
+                new WindowManager.LayoutParams(
+                        260,
+                        WindowManager.LayoutParams.WRAP_CONTENT,
+                        type,
+                        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+                        PixelFormat.TRANSLUCENT
+                );
 
-        wm.addView(panel, p);
+        pp.gravity = Gravity.TOP | Gravity.START;
+        pp.x = 20;
+        pp.y = 100;
+
+        wm.addView(panel, pp);
+
+        menu = new TextView(this);
+        menu.setText(" M ");
+        menu.setTextColor(Color.WHITE);
+        menu.setTextSize(22);
+        menu.setTypeface(null, Typeface.BOLD);
+        menu.setGravity(Gravity.CENTER);
+        menu.setBackgroundColor(Color.RED);
+        menu.setOnClickListener(v -> {
+            panelOpen = true;
+            panel.setVisibility(View.VISIBLE);
+            menu.setVisibility(View.GONE);
+        });
+
+        WindowManager.LayoutParams mp =
+                new WindowManager.LayoutParams(
+                        65, 65, type,
+                        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+                        PixelFormat.TRANSLUCENT
+                );
+
+        mp.gravity = Gravity.TOP | Gravity.START;
+        mp.x = 20;
+        mp.y = 100;
+
+        wm.addView(menu, mp);
+        menu.setVisibility(View.GONE);
     }
 
-    private void addToggle(String name, int id) {
+    private void addToggle(LinearLayout root, String name, int id) {
+
         Button b = new Button(this);
         b.setText(name + " : ON");
         b.setTextColor(Color.WHITE);
-        b.setBackgroundColor(Color.rgb(100, 0, 0));
+        b.setBackgroundColor(Color.rgb(120, 0, 0));
 
         b.setOnClickListener(v -> {
+
             boolean enabled;
 
             if (id == 0) {
@@ -147,27 +173,28 @@ public class OverlayService extends Service {
 
             b.setText(name + (enabled ? " : ON" : " : OFF"));
             b.setBackgroundColor(enabled
-                    ? Color.rgb(100, 0, 0)
-                    : Color.rgb(45, 45, 45));
+                    ? Color.rgb(120, 0, 0)
+                    : Color.DKGRAY);
 
-            if (drawing != null) drawing.invalidate();
+            drawing.invalidate();
         });
 
-        panel.addView(b);
+        root.addView(b);
     }
 
     class TargetView extends View {
 
-        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        float time = 0;
 
         TargetView() {
             super(OverlayService.this);
         }
 
-        private void red(Paint.Style style) {
-            paint.setColor(Color.RED);
-            paint.setStrokeWidth(3);
-            paint.setStyle(style);
+        void setup(int color) {
+            p.setColor(color);
+            p.setStrokeWidth(3);
+            p.setStyle(Paint.Style.STROKE);
         }
 
         @Override
@@ -177,54 +204,57 @@ public class OverlayService extends Service {
             float cx = getWidth() / 2f;
             float cy = getHeight() / 2f;
 
-            red(Paint.Style.STROKE);
-
             if (fovOn) {
-                c.drawCircle(cx, cy, 150, paint);
+                setup(Color.RED);
+                c.drawCircle(cx, cy, 150, p);
             }
 
-            float[] positions = {
-                    cx - 120, cy - 70,
-                    cx + 120, cy + 30,
-                    cx, cy + 190
-            };
+            int count = 3;
 
-            for (int i = 0; i < positions.length; i += 2) {
-                drawDummy(c, positions[i], positions[i + 1]);
+            for (int i = 0; i < count; i++) {
+                float x = cx + (float) Math.sin(time + i * 2.1) * 110;
+                float y = cy - 100 + i * 110
+                        + (float) Math.cos(time + i * 2.1) * 35;
+
+                drawDummy(c, x, y, Color.RED);
             }
 
-            paint.setStyle(Paint.Style.FILL);
-            paint.setTextSize(22);
-            paint.setTypeface(Typeface.DEFAULT_BOLD);
-            paint.setColor(Color.RED);
-            c.drawText("MARFIN VIP | TRAINING", 25, 45, paint);
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(Color.RED);
+            p.setTextSize(22);
+            p.setTypeface(Typeface.DEFAULT_BOLD);
+            c.drawText("MARFIN VIP", 25, 45, p);
 
-            paint.setTextSize(16);
-            paint.setColor(Color.WHITE);
-            c.drawText("DUMMY TARGETS: 3", 25, 72, paint);
+            p.setColor(Color.WHITE);
+            p.setTextSize(16);
+            c.drawText("TRAINING DUMMIES: " + count, 25, 72, p);
+
+            time += 0.025f;
+            postInvalidateDelayed(33);
         }
 
-        private void drawDummy(Canvas c, float x, float y) {
+        void drawDummy(Canvas c, float x, float y, int color) {
+
             if (boxOn) {
-                red(Paint.Style.STROKE);
-                c.drawRect(x - 35, y - 85, x + 35, y + 85, paint);
+                setup(color);
+                c.drawRect(x - 35, y - 85, x + 35, y + 85, p);
             }
 
             if (lineOn) {
-                red(Paint.Style.STROKE);
+                setup(color);
                 c.drawLine(getWidth() / 2f, getHeight(),
-                        x, y + 85, paint);
+                        x, y + 85, p);
             }
 
             if (skeletonOn) {
-                red(Paint.Style.STROKE);
+                setup(color);
 
-                c.drawCircle(x, y - 65, 12, paint);
-                c.drawLine(x, y - 53, x, y + 40, paint);
-                c.drawLine(x, y - 30, x - 30, y + 5, paint);
-                c.drawLine(x, y - 30, x + 30, y + 5, paint);
-                c.drawLine(x, y + 40, x - 22, y + 80, paint);
-                c.drawLine(x, y + 40, x + 22, y + 80, paint);
+                c.drawCircle(x, y - 65, 12, p);
+                c.drawLine(x, y - 53, x, y + 40, p);
+                c.drawLine(x, y - 30, x - 30, y + 5, p);
+                c.drawLine(x, y - 30, x + 30, y + 5, p);
+                c.drawLine(x, y + 40, x - 22, y + 80, p);
+                c.drawLine(x, y + 40, x + 22, y + 80, p);
             }
         }
     }
@@ -232,8 +262,9 @@ public class OverlayService extends Service {
     @Override
     public void onDestroy() {
         if (wm != null) {
-            if (panel != null) wm.removeView(panel);
             if (drawing != null) wm.removeView(drawing);
+            if (panel != null) wm.removeView(panel);
+            if (menu != null) wm.removeView(menu);
         }
 
         super.onDestroy();

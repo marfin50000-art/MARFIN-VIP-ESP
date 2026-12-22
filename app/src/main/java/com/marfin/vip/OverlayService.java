@@ -14,8 +14,8 @@ import android.view.WindowManager;
 
 public class OverlayService extends Service {
 
-    WindowManager wm;
-    TargetView targetView;
+    private WindowManager wm;
+    private TargetView targetView;
 
     @Override
     public void onCreate() {
@@ -45,56 +45,51 @@ public class OverlayService extends Service {
 
     class TargetView extends View {
         Paint p = new Paint(3);
-        long start = System.currentTimeMillis();
 
         TargetView() {
             super(OverlayService.this);
-            setLayerType(View.LAYER_TYPE_SOFTWARE, null);
         }
 
         @Override
         protected void onDraw(Canvas c) {
             super.onDraw(c);
 
-            float w = getWidth();
-            float h = getHeight();
-            float t = (System.currentTimeMillis() - start) / 1000f;
+            float cx = getWidth() * 0.5f;
+            float cy = getHeight() * 0.5f;
 
-            float x = w / 2 + (float)Math.sin(t) * 110;
-            float y = h / 2 + (float)Math.cos(t * 0.7f) * 100;
+            float x = cx + 100;
+            float y = cy;
 
             p.setColor(Color.RED);
             p.setStrokeWidth(3);
             p.setStyle(Paint.Style.STROKE);
 
-            // FOV
-            c.drawCircle(w / 2, h / 2, 150, p);
+            // FOV CIRCLE
+            c.drawCircle(cx, cy, 150, p);
 
-            // ESP BOX
-            c.drawRect(x - 35, y - 85, x + 35, y + 85, p);
+            // TARGET BOX
+            c.drawRect(x-35, y-85, x+35, y+85, p);
 
-            // ESP LINE
-            c.drawLine(w / 2, h, x, y + 85, p);
+            // TARGET LINE
+            c.drawLine(cx, getHeight(), x, y+85, p);
 
             // SKELETON
-            c.drawCircle(x, y - 65, 12, p);
-            c.drawLine(x, y - 53, x, y + 40, p);
-            c.drawLine(x, y - 30, x - 30, y + 5, p);
-            c.drawLine(x, y - 30, x + 30, y + 5, p);
-            c.drawLine(x, y + 40, x - 22, y + 80, p);
-            c.drawLine(x, y + 40, x + 22, y + 80, p);
+            c.drawCircle(x, y-65, 12, p);
+            c.drawLine(x, y-53, x, y+40, p);
+            c.drawLine(x, y-30, x-30, y+5, p);
+            c.drawLine(x, y-30, x+30, y+5, p);
+            c.drawLine(x, y+40, x-22, y+80, p);
+            c.drawLine(x, y+40, x+22, y+80, p);
 
             p.setStyle(Paint.Style.FILL);
-            p.setTextSize(25);
-            c.drawText("TARGET: 1", 25, 65, p);
-
-            postInvalidateDelayed(33);
+            p.setTextSize(24);
+            c.drawText("TRAINING TARGET: 1", 25, 65, p);
         }
     }
 
     @Override
     public void onDestroy() {
-        if (targetView != null) {
+        if (targetView != null && wm != null) {
             wm.removeView(targetView);
             targetView = null;
         }

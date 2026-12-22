@@ -2,65 +2,27 @@ package com.marfin.vip;
 
 import android.app.Service;
 import android.content.Intent;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
 import android.graphics.PixelFormat;
 import android.os.Build;
 import android.os.IBinder;
 import android.view.Gravity;
-import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
-import android.widget.LinearLayout;
-import android.widget.TextView;
 
 public class OverlayService extends Service {
 
-    private WindowManager wm;
-    private View panel;
+    WindowManager wm;
+    TargetView targetView;
 
     @Override
     public void onCreate() {
         super.onCreate();
 
-        wm = (WindowManager) getSystemService(WINDOW_SERVICE);
-
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(18, 14, 18, 14);
-        box.setBackgroundColor(Color.rgb(20, 5, 5));
-
-        TextView title = new TextView(this);
-        title.setText("MARFIN VIP");
-        title.setTextColor(Color.RED);
-        title.setTextSize(20);
-        box.addView(title);
-
-        String[] features = {
-            "ESP BOX",
-            "ESP LINE",
-            "SKELETON",
-            "ENEMY COUNTER",
-            "FOV CIRCLE"
-        };
-
-        for (String feature : features) {
-            TextView item = new TextView(this);
-            item.setText(feature + " : OFF");
-            item.setTextColor(Color.WHITE);
-            item.setTextSize(14);
-            item.setPadding(8, 14, 8, 14);
-
-            item.setOnClickListener(v -> {
-                boolean active = item.getTag() == null;
-                item.setTag(active ? "ON" : null);
-                item.setText(feature + " : " + (active ? "ON" : "OFF"));
-                item.setTextColor(active ? Color.RED : Color.WHITE);
-            });
-
-            box.addView(item);
-        }
-
-        panel = box;
+        wm = (WindowManager)getSystemService(WINDOW_SERVICE);
+        targetView = new TargetView();
 
         int type = Build.VERSION.SDK_INT >= 26
             ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
@@ -68,47 +30,73 @@ public class OverlayService extends Service {
 
         WindowManager.LayoutParams params =
             new WindowManager.LayoutParams(
-                WindowManager.LayoutParams.WRAP_CONTENT,
-                WindowManager.LayoutParams.WRAP_CONTENT,
+                WindowManager.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.MATCH_PARENT,
                 type,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
                 PixelFormat.TRANSLUCENT
             );
 
         params.gravity = Gravity.TOP | Gravity.START;
-        params.x = 30;
-        params.y = 150;
+        wm.addView(targetView, params);
+    }
 
-        box.setOnTouchListener(new View.OnTouchListener() {
-            int startX, startY;
-            float touchX, touchY;
+    class TargetView extends View {
+        Paint p = new Paint(3);
+        long start = System.currentTimeMillis();
 
-            public boolean onTouch(View v, MotionEvent event) {
-                if (event.getAction() == MotionEvent.ACTION_DOWN) {
-                    startX = params.x;
-                    startY = params.y;
-                    touchX = event.getRawX();
-                    touchY = event.getRawY();
-                    return true;
-                }
-                if (event.getAction() == MotionEvent.ACTION_MOVE) {
-                    params.x = startX + (int)(event.getRawX() - touchX);
-                    params.y = startY + (int)(event.getRawY() - touchY);
-                    wm.updateViewLayout(panel, params);
-                    return true;
-                }
-                return true;
-            }
-        });
+        TargetView() {
+            super(OverlayService.this);
+            setLayerType(View.LAYER_TYPE_SOFTWARE, null);
+        }
 
-        wm.addView(panel, params);
+        @Override
+        protected void onDraw(Canvas c) {
+            super.onDraw(c);
+
+            float w = getWidth();
+            float h = getHeight();
+            float t = (System.currentTimeMillis() - start) / 1000f;
+
+            float x = w / 2 + (float)Math.sin(t) * 110;
+            float y = h / 2 + (float)Math.cos(t * 0.7f) * 100;
+
+            p.setColor(Color.RED);
+            p.setStrokeWidth(3);
+            p.setStyle(Paint.Style.STROKE);
+
+            // FOV
+            c.drawCircle(w / 2, h / 2, 150, p);
+
+            // ESP BOX
+            c.drawRect(x - 35, y - 85, x + 35, y + 85, p);
+
+            // ESP LINE
+            c.drawLine(w / 2, h, x, y + 85, p);
+
+            // SKELETON
+            c.drawCircle(x, y - 65, 12, p);
+            c.drawLine(x, y - 53, x, y + 40, p);
+            c.drawLine(x, y - 30, x - 30, y + 5, p);
+            c.drawLine(x, y - 30, x + 30, y + 5, p);
+            c.drawLine(x, y + 40, x - 22, y + 80, p);
+            c.drawLine(x, y + 40, x + 22, y + 80, p);
+
+            p.setStyle(Paint.Style.FILL);
+            p.setTextSize(25);
+            c.drawText("TARGET: 1", 25, 65, p);
+
+            postInvalidateDelayed(33);
+        }
     }
 
     @Override
     public void onDestroy() {
-        if (panel != null && wm != null) {
-            wm.removeView(panel);
-            panel = null;
+        if (targetView != null) {
+            wm.removeView(targetView);
+            targetView = null;
         }
         super.onDestroy();
     }
